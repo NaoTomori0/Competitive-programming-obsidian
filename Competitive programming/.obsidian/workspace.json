@@ -11,10 +11,14 @@
             "id": "a9598905efd2c3be",
             "type": "leaf",
             "state": {
-              "type": "graph",
-              "state": {},
-              "icon": "lucide-git-fork",
-              "title": "Граф"
+              "type": "markdown",
+              "state": {
+                "file": "README.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "README"
             }
           }
         ]
@@ -149,6 +153,7 @@
             "state": {
               "type": "outline",
               "state": {
+                "file": "README.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -189,8 +194,9 @@
   },
   "active": "a9598905efd2c3be",
   "lastOpenFiles": [
-    "Competitive programming/Асимптотический анализ и оценка сложности.md",
     "Competitive programming.md",
+    "README.md",
+    "Competitive programming/Асимптотический анализ и оценка сложности.md",
     "Продвинутые структуры данных/Fenwick.md",
     "Competitive programming/Продвинутые структуры данных.md",
     "Competitive programming/Рекурсия и перебор.md",
@@ -215,7 +221,6 @@
     "Stress testing и отладка/генераторы.md",
     "Competitive programming/Строки.md",
     "Competitive programming/Базовая математика.md",
-    "Геометрия/площадь многоугольника.md",
     "code/archive/Алгоритмы на C++ и Python: с нуля до уверенного владения.Часть 1/4 Джентльменский набор алгоритмов/4.2 Система Непересекающихся Множеств (СНМ, Disjoint Set Union, DSU)/2.cpp",
     "code/archive/Алгоритмы на C++ и Python: с нуля до уверенного владения.Часть 1/4 Джентльменский набор алгоритмов/4.2 Система Непересекающихся Множеств (СНМ, Disjoint Set Union, DSU)/1.cpp",
     "code/archive/Алгоритмы на C++ и Python: с нуля до уверенного владения.Часть 1/4 Джентльменский набор алгоритмов/4.1 Разреженная таблица (Sparse Table)/4.cpp",
