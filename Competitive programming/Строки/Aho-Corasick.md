@@ -49,32 +49,16 @@ importance: ⭐
 ```cpp
 struct AhoCorasick
 {
-    struct Node
-    {
-        array<int, 26> next;   // -1 до build(); после build() — готовый переход
-        int link;              // ссылка на отказ (длиннейший суффикс-префикс)
-        int out;               // ближайший терминальный узел по ссылкам, -1 если нет
-        int cnt;               // сколько раз текст пришёл в узел (до propagation)
-        vector<int> ids;       // номера образцов, заканчивающихся в узле
-
-        Node() : link(0), out(-1), cnt(0)
-        {
-            next.fill(-1);     // -1 означает «ребра нет»
-        }
-    };
-
-    vector<Node> tree;
-    vector<int> order;         // узлы в порядке BFS (без корня)
-
+public:
     AhoCorasick()
     {
         tree.emplace_back();   // корень — пустая строка
     }
 
-    void add(const string &s, int id)
+    void add(string &s, int id)
     {
         int v = 0;
-        for (char ch : s)
+        for (auto &ch : s)
         {
             int c = ch - 'a';
             if (tree[v].next[c] == -1)
@@ -104,9 +88,7 @@ struct AhoCorasick
                 q.push(v);
             }
             else
-            {
                 tree[0].next[c] = 0;
-            }
         }
 
         while (!q.empty())
@@ -133,22 +115,20 @@ struct AhoCorasick
                     q.push(v);
                 }
                 else
-                {
                     // Заполняем отсутствующий переход переходом по отказу.
                     tree[u].next[c] = tree[tree[u].link].next[c];
-                }
             }
         }
     }
 
-    vector<int> count_occurrences(const string &text, int patterns)
+    vector<int> count_occurrences(string &text, int patterns)
     {
         // cnt мог остаться от предыдущего текста — обнуляем.
         for (auto &node : tree)
             node.cnt = 0;
 
         int v = 0;
-        for (char ch : text)
+        for (auto &ch : text)
         {
             v = tree[v].next[ch - 'a'];
             tree[v].cnt++;   // отмечаем, в каком состоянии закончился префикс
@@ -163,13 +143,32 @@ struct AhoCorasick
         }
 
         vector<int> res(patterns, 0);
-        for (const auto &node : tree)
-        {
-            for (int id : node.ids)
+        for (auto &node : tree)
+            for (auto &id : node.ids)
                 res[id] = node.cnt;
-        }
         return res;
     }
+
+private:
+    struct Node
+    {
+        array<int, 26> next;   // -1 до build(); после build() — готовый переход
+        int link;              // ссылка на отказ (длиннейший суффикс-префикс)
+        int out;               // ближайший терминальный узел по ссылкам, -1 если нет
+        int cnt;               // сколько раз текст пришёл в узел (до propagation)
+        vector<int> ids;       // номера образцов, заканчивающихся в узле
+
+        Node()
+        {
+            next.fill(-1);     // -1 означает «ребра нет»
+            link = 0;
+            out = -1;
+            cnt = 0;
+        }
+    };
+
+    vector<Node> tree;
+    vector<int> order;         // узлы в порядке BFS (без корня)
 };
 ```
 
@@ -185,30 +184,28 @@ struct AhoCorasick
 
 ## 🔧 Пример: вывод позиций
 
-Если нужны сами позиции вхождений, можно после сканирования текста проходить по output-ссылкам. Это занимает `O(|t| + число вхождений)`:
+Если нужны сами позиции вхождений, можно после сканирования текста проходить по output-ссылкам. Это занимает `O(|t| + число вхождений)`. Метод `find_matches` добавляется в `AhoCorasick` рядом с `count_occurrences`:
 
 ```cpp
-vector<pair<int, int>> find_matches(const AhoCorasick &ac, const string &text,
-                                    const vector<int> &pattern_len)
+// Метод AhoCorasick; добавляется в public-секцию рядом с count_occurrences.
+vector<pair<int, int>> find_matches(string &text, vector<int> &pattern_len)
 {
     vector<pair<int, int>> res;
     int v = 0;
 
     for (int i = 0; i < (int)text.size(); i++)
     {
-        v = ac.tree[v].next[text[i] - 'a'];
+        v = tree[v].next[text[i] - 'a'];
 
         // x стартует с v: сам текущий узел тоже может быть терминальным.
         // Далее идём только по out, то есть только по терминальным узлам.
-        for (int x = v; x != -1; x = ac.tree[x].out)
-        {
-            for (int id : ac.tree[x].ids)
+        for (int x = v; x != -1; x = tree[x].out)
+            for (auto &id : tree[x].ids)
             {
                 // Образец заканчивается в i и имеет длину pattern_len[id].
                 int start = i - pattern_len[id] + 1;
                 res.push_back({id, start});
             }
-        }
     }
     return res;
 }
@@ -234,17 +231,16 @@ struct Node
     int link;
     bool bad;   // терминал или имеет терминальный суффикс по ссылкам
 
-    Node() : link(0), bad(false)
+    Node()
     {
         next.fill(-1);
+        link = 0;
+        bad = false;
     }
 };
 
-int32_t main()
+void solve()
 {
-    ios_base::sync_with_stdio(false);
-    cin.tie(NULL);
-
     int n;
     cin >> n;
 
@@ -256,7 +252,7 @@ int32_t main()
         cin >> s;
 
         int v = 0;
-        for (char ch : s)
+        for (auto &ch : s)
         {
             int c = ch - 'a';
             if (trie[v].next[c] == -1)
@@ -281,9 +277,7 @@ int32_t main()
             q.push(v);
         }
         else
-        {
             trie[0].next[c] = 0;
-        }
     }
 
     while (!q.empty())
@@ -303,9 +297,7 @@ int32_t main()
                 q.push(v);
             }
             else
-            {
                 trie[u].next[c] = trie[trie[u].link].next[c];
-            }
         }
     }
 
@@ -313,17 +305,26 @@ int32_t main()
     cin >> text;
 
     int v = 0;
-    for (char ch : text)
+    for (auto &ch : text)
     {
         v = trie[v].next[ch - 'a'];
         if (trie[v].bad)
         {
             cout << "YES\n";
-            return 0;
+            return;
         }
     }
 
     cout << "NO\n";
+}
+
+int32_t main()
+{
+    ios_base::sync_with_stdio(false);
+    cin.tie(NULL);
+    cout.tie(NULL);
+
+    solve();
     return 0;
 }
 ```
@@ -352,7 +353,7 @@ int32_t main()
 
 **Почему `out`-обход не всегда линейный по тексту.** Каждая остановка на `out` соответствует хотя бы одному найденному вхождению, поэтому суммарно `O(|t| + M)`, где `M` — число выведенных вхождений (с учётом дубликатов образцов). Но `M` может быть большим: например, образцы `"a"`, `"aa"`, ..., `"a^k"` и текст из `n` букв `a` дают `O(nk)` вхождений, и их действительно нужно вывести. Если нужны только количества, propagation по `link` обходится без `O(M)` и работает за `O(|t| + V)`.
 
-**Память в шаблоне с `#define int long long`.** Тогда `array<int, 26>` хранит `26` восьмибайтных чисел — `208` байт на узел. Для `10^6` узлов это около `208` МБ только на таблицу; для больших боров используйте `int32_t`/`short` для переходов или разреженные структуры.
+**Память в шаблоне с `#define int long long`.** Тогда `array<int, 26>` хранит `26` восьмибайтных чисел — `208` байт на узел. Для `10^6` узлов это около `208` МБ только на таблицу; для больших боров выносите переходы в структуру без `#define int long long` (тогда `int` 32-битный), используйте `short` или разреженные переходы.
 
 ## 🧪 Разбор на примере
 
@@ -414,7 +415,7 @@ int32_t main()
 
 **`find_matches`: границы и сложность.** `start = i - pattern_len[id] + 1` — начало вхождения, если образец заканчивается в `i`. `out`-цепочка начинается с `v`, потому что текущий узел тоже может быть терминальным; затем каждая следующая остановка — ближайший терминальный суффикс. Сложность `O(|t| + M)`, где `M` — число выведенных пар `(id, start)`; при большом числе перекрывающихся образцов ответ сам имеет размер `M`. Если нужны только количества, используйте `count_occurrences`, а не `find_matches`.
 
-**Полная программа: флаг `bad`.** В ней нет `out` и `cnt`: флаг `bad` означает «этот узел или его суффикс по ссылкам терминален». При извлечении узла из очереди выполняется `bad[u] |= bad[link[u]]`; это корректно, потому что `link[u]` уже обработан (меньшая глубина) и его флаг финален. После `build` достаточно проверить `bad[v]` при сканировании. Если проверять только собственный терминальный флаг, потеряются образцы-суффиксы: например, при образце `"c"` и тексте `"abc"` состояние после `c` может быть узлом более длинной строки, а `bad` должен прийти по ссылке.
+**Полная программа: флаг `bad`.** В ней нет `out` и `cnt`: флаг `bad` означает «этот узел или его суффикс по ссылкам терминален». При извлечении узла из очереди выполняется `bad[u] = bad[u] || bad[link[u]]`; это корректно, потому что `link[u]` уже обработан (меньшая глубина) и его флаг финален. После BFS достаточно проверить `bad[v]` при сканировании. Если проверять только собственный терминальный флаг, потеряются образцы-суффиксы: например, при образце `"c"` и тексте `"abc"` состояние после `c` может быть узлом более длинной строки, а `bad` должен прийти по ссылке.
 
 **Почему `build()` нельзя вызывать дважды.** После первого вызова отсутствующие переходы корня уже равны `0`. При повторном вызове цикл инициализации корня увидит `tree[0].next[c] == 0` как существующего ребёнка, положит корень в очередь и начнёт обрабатывать его как обычный узел; для отсутствующих переходов снова будут добавляться `0`, и очередь может не опустеть. Для нового набора образцов создавайте новый объект.
 

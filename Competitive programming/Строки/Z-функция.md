@@ -82,7 +82,7 @@ importance: ⭐⭐⭐
 - если вышли за `r`, обновляем границы.
 
 ```cpp
-vector<int> zFunction(const string &s)
+vector<int> zFunction(string &s)
 {
     int n = s.size();
     // z[i] — длина наибольшего общего префикса s и суффикса s[i..].
@@ -152,7 +152,7 @@ vector<int> zFunction(const string &s)
 ## 🔧 Пример: поиск образца
 
 ```cpp
-vector<int> find_occurrences(const string &text, const string &pattern)
+vector<int> find_occurrences(string &text, string &pattern)
 {
     int m = pattern.size();
     // Пустой образец обрабатываем отдельно: иначе он «найдётся» в неопределённых местах.
@@ -166,12 +166,8 @@ vector<int> find_occurrences(const string &text, const string &pattern)
 
     // Первые m + 1 символов — образец и разделитель; текст начинается с индекса m + 1.
     for (int i = m + 1; i < (int)s.size(); i++)
-    {
-        // z[i] >= m: с позиции i начинается совпадение с образцом.
-        // В исходном тексте это позиция i - (m + 1).
         if (z[i] >= m)
-            pos.push_back(i - m - 1);
-    }
+            pos.push_back(i - m - 1);   // в исходном тексте это i - (m + 1)
     return pos;
 }
 ```
@@ -191,7 +187,7 @@ vector<int> find_occurrences(const string &text, const string &pattern)
 Минимальный период надёжнее искать через префикс-функцию: `p = n - pi[n-1]`, если `n % p == 0`. Z-функция полезна для проверки конкретного периода:
 
 ```cpp
-bool has_period(const string &s, int p)
+bool has_period(string &s, int p)
 {
     int n = s.size();
     if (p <= 0 || p > n)
@@ -225,7 +221,7 @@ Z-функция от `s + "#" + reverse(s)` находит **палиндром
 
 ```cpp
 // Длины всех палиндромных префиксов строки s.
-vector<int> palindromic_prefixes(const string &s)
+vector<int> palindromic_prefixes(string &s)
 {
     int n = s.size();
     string rs = s;
@@ -297,8 +293,9 @@ vector<int> palindromic_prefixes(const string &s)
 using namespace std;
 
 #define int long long
+#define all(a) a.begin(), a.end()
 
-vector<int> zFunction(const string &s)
+vector<int> zFunction(string &s)
 {
     int n = s.size();
     vector<int> z(n, 0);
@@ -324,7 +321,7 @@ vector<int> zFunction(const string &s)
     return z;
 }
 
-vector<int> find_occurrences(const string &text, const string &pattern)
+vector<int> find_occurrences(string &text, string &pattern)
 {
     int m = pattern.size();
     if (m == 0)
@@ -335,18 +332,16 @@ vector<int> find_occurrences(const string &text, const string &pattern)
     vector<int> pos;
 
     for (int i = m + 1; i < (int)s.size(); i++)
-    {
         if (z[i] >= m)
             pos.push_back(i - m - 1);   // i - (m + 1): текст начинается после образца и разделителя
-    }
     return pos;
 }
 
-vector<int> palindromic_prefixes(const string &s)
+vector<int> palindromic_prefixes(string &s)
 {
     int n = s.size();
     string rs = s;
-    reverse(rs.begin(), rs.end());
+    reverse(all(rs));
     string u = s + "#" + rs;
     vector<int> z = zFunction(u);
     vector<int> res;
@@ -361,35 +356,38 @@ vector<int> palindromic_prefixes(const string &s)
     return res;
 }
 
-int32_t main()
+void solve()
 {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
     string s, pattern;
     cin >> s >> pattern;
 
     vector<int> z = zFunction(s);
-    for (int x : z)
+    for (auto &x : z)
         cout << x << " ";
-    cout << "\n";
+    cout << '\n';
 
-    for (int pos : find_occurrences(s, pattern))
+    for (auto &pos : find_occurrences(s, pattern))
         cout << pos << " ";
-    cout << "\n";
+    cout << '\n';
 
-    for (int k : palindromic_prefixes(s))
+    for (auto &k : palindromic_prefixes(s))
         cout << k << " ";
-    cout << "\n";
+    cout << '\n';
 
     // Периоды проверяем по уже построенной z, а не вызываем has_period в цикле.
     for (int p = 1; p <= (int)s.size(); p++)
-    {
         if (p == (int)s.size() || z[p] >= (int)s.size() - p)
             cout << p << " ";
-    }
-    cout << "\n";
+    cout << '\n';
+}
 
+int32_t main()
+{
+    ios_base::sync_with_stdio(false);
+    cin.tie(NULL);
+    cout.tie(NULL);
+
+    solve();
     return 0;
 }
 ```
@@ -445,7 +443,7 @@ int32_t main()
 > - **Позиция вхождения.** Для `pattern + "#" + text` это `i - m - 1`, а не `i - m` и не `i - 2m` (последнее — для метода с префикс-функцией). Проверяйте на примере, где вхождение начинается с нуля: `i = m + 1` должно дать `0`.
 > - **Границы в `has_period`.** При `p = n` нельзя обращаться к `z[n]`; при `p > n` и `p ≤ 0` период не определён. В примере `p == n` обработан до `z[p]`. Пустая строка: `n = 0`, любой `p` даёт `false`.
 > - **Палиндромы: подмена задачи.** Z-функция от `s + "#" + reverse(s)` находит палиндромные **префиксы**, а не все палиндромы. Для произвольных палиндромов (или центра в середине строки) нужен Manacher или хеши. Для палиндромных суффиксов примените функцию к `reverse(s)`.
-> - **Память и `#define int long long`.** `vector<int> z` из `long long` занимает `8n` байт; для `n = 10⁶` это `8 МБ`, для `n = 10⁷` — `80 МБ`. Склеенная строка `pattern + "#" + text` добавляет `O(n + m)`; при больших входных данных следите за памятью, а при потоковом тексте рассмотрите KMP.
+> - **Память и `#define int long long`.** При 64-битном `int` массив `vector<int> z` занимает `8n` байт; для `n = 10⁶` это `8 МБ`, для `n = 10⁷` — `80 МБ`. Склеенная строка `pattern + "#" + text` добавляет `O(n + m)`; при больших входных данных следите за памятью, а при потоковом тексте рассмотрите KMP.
 > - **Много тестов.** `z` и склеенные строки пересоздаются на каждый тест; суммарная длина должна быть ограничена. Не храните старые `z` между тестами.
 > - **Проверка на граничных строках.** Обязательно: `""`, `"a"`, `"aa"`, `"aaaaa"`, `"abacaba"`, `"abc"`, `"ababab"`. На `"aaaaa"` видно, что все `z[i] = n - i`; на `"abacaba"` — что `z` не равен `pi`.
 
