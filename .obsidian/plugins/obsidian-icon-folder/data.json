@@ -6,11 +6,11 @@
     "emojiStyle": "native",
     "iconColor": null,
     "recentlyUsedIcons": [
+      "LiFile",
+      "LiCode",
       "LiSquare",
       "LiCuboid",
-      "LiLayoutDashboard",
-      "LiMusic",
-      "LiInfo"
+      "LiLayoutDashboard"
     ],
     "recentlyUsedIconsSize": 5,
     "rules": [],
@@ -40,5 +40,7 @@
   "music": "LiMusic",
   "Дизайн документ.md": "LiClipboardPen",
   "Геометрия/Стереометрия": "LiCuboid",
-  "Геометрия/Планиметрия": "LiSquare"
+  "Геометрия/Планиметрия": "LiSquare",
+  "Competitive programming.md": "LiCode",
+  "README.md": "LiFile"
 }

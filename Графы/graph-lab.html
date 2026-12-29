@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Четыре станции · Алгоритмы на графах</title>
+<style>
+:root{color-scheme:light dark;--paper:#f5f4ee;--bg:#fffefa;--ink:#172e32;--sub:#536769;--line:#d5ded8;--edge:#849693;--teal:#086654;--tint:#e1f3eb;--hot:#b6460e;--glow:#fff1df;--dot:#dce1d8;--shade:#1f412608}
+@media(prefers-color-scheme:dark){:root{--paper:#101b1e;--bg:#162629;--ink:#eff8f5;--sub:#b1c2c1;--line:#364d50;--edge:#869f9f;--teal:#78dfc3;--tint:#16443a;--hot:#ffad7d;--glow:#512e20;--dot:#304344;--shade:#0001}}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.53 system-ui,sans-serif}
+main{width:min(1080px,94%);margin:clamp(16px,5vh,50px) auto}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font:500 clamp(31px,5vw,51px)/1.14 Georgia,serif;letter-spacing:-.03em}
+h2{font-size:21px;line-height:1.28;margin:10px 0}
+.label{font-size:12px;letter-spacing:.11em;text-transform:uppercase;font-weight:700;color:var(--sub)}
+header .label{margin-bottom:7px;color:var(--teal)}
+button,select{font:inherit;border:1px solid var(--line);border-radius:10px;min-height:44px;background:var(--bg);color:var(--ink);padding:9px 14px;cursor:pointer;max-width:100%}
+select{font-weight:550;min-width:220px}label{max-width:100%}
+button:disabled{opacity:.42;cursor:default}
+button:not(:disabled):hover{border-color:var(--teal)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+#next{background:var(--teal);color:var(--bg);border-color:var(--teal)}
+#prompt{margin:20px 0 16px;max-width:80ch;font-size:17px}
+.panel{box-shadow:0 10px 40px var(--shade);border:1px solid var(--line);border-radius:18px;background:var(--bg);overflow:hidden}
+.grid{display:grid;grid-template-columns:1.46fr 1fr}
+section,aside{min-width:0;padding:24px}
+section{background-image:radial-gradient(var(--dot) .8px,transparent 1px);background-size:18px 18px}
+aside{border-left:1px solid var(--line)}
+svg{display:block;width:100%;margin:7px auto;overflow:visible}
+svg text{text-anchor:middle;dominant-baseline:central;fill:var(--ink);font-size:16px;font-weight:600}
+svg .weight{font:600 15px ui-monospace,monospace}
+svg .price{font:600 13px ui-monospace,monospace;fill:var(--teal)}
+#step{font-variant-numeric:tabular-nums;color:var(--teal)}
+#desc{min-height:5em}
+#state{margin:18px 0;padding-top:16px;border-top:1px solid var(--line)}
+#state p{margin:7px 0;overflow-wrap:anywhere;font-family:ui-monospace,monospace}
+table{width:100%;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums;margin:10px 0 4px}
+th,td{padding:5px;border-bottom:1px solid var(--line)}th{font-size:14px;color:var(--sub)}
+td.changed{font-weight:700;color:var(--hot);background:var(--glow)}
+.legend,.hint{color:var(--sub);font-size:14px}
+.legend{display:flex;gap:10px 19px;flex-wrap:wrap}
+.legend span:before{content:"";display:inline-block;width:25px;border-top:2px solid var(--edge);vertical-align:middle;margin-right:6px}
+.legend .active:before{border-top:4px solid var(--hot)}
+.legend .kept:before{border-top:3px dashed var(--teal)}
+footer{border-top:1px solid var(--line);padding:16px 24px}
+input{flex:1;min-width:60px;width:100%;height:28px;accent-color:var(--teal);cursor:pointer}
+details{margin-top:13px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;color:var(--teal);font-weight:600}
+details p{margin-top:8px}
+.hint{margin:15px 3px}
+@media(max-width:780px){.grid{grid-template-columns:1fr}section,aside{padding:16px}aside{border:0;border-top:1px solid var(--line)}#desc{min-height:0}#state{margin:12px 0}footer{padding:12px 16px}footer input{order:-1;flex-basis:100%}select,label{width:100%}#prompt{font-size:16px;margin:12px 0}svg{max-width:490px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><div class="label">Графы / Практикум</div><h1>Четыре станции</h1></div>
+<label><span class="label">Опыт</span><br><select id="mode" aria-label="Выберите алгоритм"></select></label>
+</header>
+<p id="prompt"></p>
+<div class="panel">
+<div class="grid">
+<section aria-label="Сеть">
+<div class="row"><span id="kind" class="label"></span><span class="label">Старт S · Цель T</span></div>
+<svg id="map" role="img"></svg>
+<div class="legend"><span>Ребро</span><span class="active">Текущий шаг</span><span class="kept" id="mark">Выбранный путь</span></div>
+</section>
+<aside aria-live="polite">
+<div class="label" id="step"></div>
+<h2 id="title"></h2>
+<p id="desc"></p>
+<div id="state"></div>
+<details id="proof"><summary>Почему это работает</summary><p id="reason"></p></details>
+</aside>
+</div>
+<footer><button id="prev">← Назад</button><input id="seek" type="range" min="0" value="0" aria-label="Шаг разбора"><button id="next">Дальше →</button></footer>
+</div>
+<p class="hint">Попробуйте предсказать следующий шаг. Перемещаться можно кнопками, ползунком или клавишами ← и →.</p>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const vertices=['S','A','B','T'], order=['S','T','A','B'];
+const positive={SA:2,SB:5,BA:4,AT:6,BT:2}, signed={...positive,BA:-6};
+const modes={
+ bfs:['BFS · число путей','Из S в T нужно добраться за минимум переходов. Когда уже известна длина, а число путей ещё меняется?',{SA:1,SB:1,BA:1,AT:1,BT:1},'Очередь обрабатывает весь предыдущий слой до извлечения T. Каждый кратчайший путь учитывается ровно по своему последнему ребру.'],
+ zero:['0-1 BFS · оплата','Платим только за рёбра с единицей. Какую станцию придётся добавить в дек дважды?',{SA:1,SB:0,BA:0,AT:1,BT:1},'Из цены d получаем только d или d + 1. Бесплатный переход попадает в начало дека, платный в конец. Старая пара с большей ценой уже не нужна.'],
+ dij:['Дейкстра · цены','Первая найденная цена до T равна 8. Стоит ли остановиться сразу?',positive,'Кандидат с наименьшей актуальной ценой окончателен. Любой ещё не проверенный обход сначала выходит из обработанной части, а дальше цена не может уменьшиться.'],
+ dag:['DAG · пересадка','Ребро B → A возвращает 6 единиц. Кто должен передать свою цену в A до её обработки?',signed,'В топологическом порядке каждый возможный предшественник уже обработан. Поэтому знак веса не важен. В графе с циклом такого порядка нет.'],
+ cycle:['Беллман — Форд · цикл','Из A можно вернуться в B за 3. Существует ли наименьшая цена маршрута в T?',{...signed,AB:3},'Если после трёх проходов на четырёх вершинах цена ещё улучшается, достижим отрицательный цикл. До T из него есть выход, поэтому нижней границы нет.'],
+ side:['Беллман — Форд · тупик','Две дуги к T заменены одной прямой. Влияет ли отрицательный цикл на поездку до T?',{SA:2,SB:5,BA:-6,AB:3,ST:9},'Обратный обход от T оставляет только S и T. Цикл можно посетить, но после этого нельзя попасть в T. На цену проезда к T он не влияет.'],
+ floyd:['Флойд · все пары','Разрешаем пересадки в порядке S, T, A, B. Какая из пар первой получит цену 0 вне диагонали?',signed,'Кратчайший путь можно выбрать простым. Новая пересадка либо не нужна, либо делит путь на две части с уже разрешёнными внутренними вершинами.'],
+ mst:['Краскал · строительство','Дороги теперь двусторонние. Как соединить все станции с минимальной стоимостью строительства?',positive,'Самое дешёвое ребро между разными компонентами безопасно. В оптимальном дереве можно заменить им другое ребро того же разреза без увеличения стоимости.'],
+ tree:['Дерево кратчайших путей','Дороги двусторонние. Как сохранить все кратчайшие расстояния из S? Сравните с тем, что выбрал Краскал.',positive,'Любое удаление дорог может лишь сохранить или увеличить расстояния. Родительские рёбра дерева кратчайших путей сохраняют все расстояния из S одновременно.']
+};
+const fmt=x=>x===Infinity?'∞':x===-Infinity?'−∞':String(x).replace('-','−');
+const list=a=>a.length?a.join(' · '):'пусто';
+const pathLabel=x=>x.split('').join(' → ');
+function framesFor(mode){
+ const w=modes[mode][2], edges=Object.keys(w),frames=[];
+ const dist={S:0,A:Infinity,B:Infinity,T:Infinity};
+ function put(title,desc,active=[],kept=[],label='',value='',extra={}){
+  frames.push({title,desc,active:[...active],kept:[...kept],label,value,d:{...dist},...extra});
+ }
+ if(mode==='mst'){
+  const group={S:'S',A:'A',B:'B',T:'T'}, kept=[];let total=0;
+  put('Начинаем с четырёх компонент','Сортируем дороги по весу. При равенстве сначала рассмотрим SA.',[],[],'Порядок','SA · BT · BA · SB · AT');
+  for(const e of edges.slice().sort((a,b)=>w[a]-w[b])){
+   const [u,v]=e,old=group[v];
+   if(group[u]===old)continue;
+   for(const a of vertices)if(group[a]===old)group[a]=group[u];
+   total+=w[e];kept.push(e);
+   put('Соединяем '+u+' и '+v,'Дорога стоит '+w[e]+'. Она соединяет разные компоненты. Осталось компонент — '+(4-kept.length)+'.',[e],kept,'Затраты',kept.map(x=>w[x]).join(' + ')+' = '+total);
+   if(kept.length===3)break;
+  }
+  put('Стоимость строительства равна '+total,'Из S до T теперь ехать через A и B за 8. Дерево кратчайших путей даёт поездку за 7, но обойдётся в 9.',[],kept,'Дороги',list(kept));
+ }else if(mode==='floyd'){
+  const d=order.map(a=>order.map(b=>a===b?0:w[a+b]??Infinity));
+  const save=(t,x,changed,hot)=>{Object.assign(dist,Object.fromEntries(order.map((a,i)=>[a,d[0][i]])));put(t,x,hot,[],'Матрица расстояний','',{matrix:d.map(row=>row.slice()),changed});};
+  save('Только прямые рейсы','Строка указывает начало пути, столбец — конец. Цена пустого пути равна нулю.',[],[]);
+  for(let k=0;k<4;k++){
+   let changed=[],msg=[];
+   for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+    const a=d[i][k],b=d[k][j];
+    if(a+b<d[i][j]){d[i][j]=a+b;changed.push(i*4+j);msg.push(order[i]+' → '+order[j]+' за '+fmt(a+b));}
+   }
+   save('Разрешаем '+order[k],msg.length?'Улучшения через '+order[k]+'. '+msg.join(', ')+'.':'Ни одна пара не улучшилась. Матрица остаётся прежней.',changed,changed.length?edges.filter(e=>e.includes(order[k])):[]);
+  }
+  put('Из S в T за 5','После A уже известна цена B → T через A, равная 0. Поэтому на слое B достаточно прибавить её к цене S → B.',[],['SB','BA','AT'],'Маршрут','S → B → A → T',{matrix:d,changed:[1]});
+ }else if(mode==='cycle'||mode==='side'){
+  const side=mode==='side';
+  const sequence=side?['SA','SB','ST','BA','AB']:['SA','SB','BA','AB','AT','BT'];
+  put('Проверяем дуги по очереди','Внутри одного прохода сразу используем новые значения. Начните со стоимости круга B → A → B.',[],[],'Порядок дуг',list(sequence));
+  for(let pass=1;pass<=4;pass++){
+   const hot=[],changes=[];
+   for(const e of sequence){
+    const [u,v]=e,t=dist[u]+w[e];
+    if(t<dist[v]){dist[v]=t;hot.push(e);changes.push(v+'='+fmt(t));}
+   }
+   put(pass===4?'Контрольный проход':'Проход '+pass,pass===4?'Цены продолжают падать. Проверьте, есть ли выход из цикла в T.':'Каждый оборот стоит −3. В журнале видны все строгие улучшения в порядке их появления.',hot,[],'Обновления',list(changes));
+  }
+  dist.A=dist.B=-Infinity;if(!side)dist.T=-Infinity;
+  put(side?'До T ровно 9':'Цена не ограничена снизу',side?'Только прямая дуга ведёт к цели. Цикл остался в другой ветке.':'После любого числа кругов можно закончить путь через B → T. Ещё один круг уменьшит цену на 3.', ['AB','BA'],side?['ST']:['SB','BT'],'Выход к финишу',side?'S → T':'B → T');
+ }else{
+  const isBfs=mode==='bfs',isZero=mode==='zero',dag=mode==='dag',tree=mode==='tree';
+  const ways={S:1,A:0,B:0,T:0},parent={};
+  let q=dag?[['S',0],['B',0],['A',0],['T',0]]:[['S',0]];
+  const label=dag?'Топологический порядок':isBfs?'Очередь':isZero?'Дек':'Очередь по возрастанию цены';
+  const show=()=>list(q.map(([v,x])=>isBfs||dag?v:v+'('+fmt(x)+')'));
+  function save(title,desc,hot=[],kept=[]){put(title,desc,hot,kept,label,show(),isBfs?{ways:{...ways}}:{});}
+  save('В начале известна только S',dag?'Порядок уже построен по входящим степеням. У A два предшественника.':'Цена до старта равна нулю. Знак ∞ означает, что пока не найден ни один путь.');
+  while(q.length){
+   const [u,x]=q.shift();
+   if(!dag&&x!==dist[u]){save('Пропускаем '+u+' за '+x,'Уже известна цена '+dist[u]+'. Старая запись больше не даёт улучшений.');continue;}
+   const hot=[],msg=[];
+   for(const e of edges){
+    const v=e[0]===u?e[1]:tree&&e[1]===u?e[0]:null;
+    if(!v)continue;
+    const t=dist[u]+w[e];
+    if(t<dist[v]){
+     hot.push(e);dist[v]=t;parent[v]=[u,e];ways[v]=ways[u];
+     msg.push(v+' за '+fmt(t));
+     if(!dag){if(isZero&&w[e]===0)q.unshift([v,t]);else q.push([v,t]);}
+    }else if(isBfs&&t===dist[v]){ways[v]+=ways[u];hot.push(e);msg.push('ещё один путь в '+v);}
+   }
+   if(!dag&&!isBfs&&!isZero)q.sort((a,b)=>a[1]-b[1]);
+   let desc=msg.length?'Получили '+msg.join(', ')+'.':'Улучшений нет.';
+   if(isZero&&u==='B')desc+=' Новая запись A появилась перед старой.';
+   if(isBfs&&u==='A')desc+=' У B ещё есть возможность добавить путь той же длины.';
+   if(mode==='dij'&&u==='A')desc+=' Цена T предварительная. В очереди ещё есть B.';
+   save('Обрабатываем '+u,desc,hot,tree?Object.values(parent).map(p=>p[1]):[]);
+  }
+  let result=[],v='T';while(v!=='S'){const [u,e]=parent[v];result.unshift(e);v=u;}
+  if(tree)result=Object.values(parent).map(p=>p[1]);
+  if(isBfs)result=['SA','SB','AT','BT'];
+  const final=tree?'Строительство обойдётся в '+result.reduce((a,e)=>a+w[e],0):isBfs?'Два кратчайших пути':'Цена до T равна '+fmt(dist.T);
+  save(final,tree?'Поездки из S до A, B и T стоят 2, 5 и 7. Суммарно 14. Сравните с остовом Краскала.':isBfs?'Через A и через B добираемся за два перехода. Повторно ставить T в очередь не нужно.':isZero?'Через B до A можно доехать бесплатно. До T есть два оптимальных маршрута, показан один.':dag?'Рейс B → A стоил −6. Все предшественники A уже передали свои цены.':'Рейс через B дешевле. Неиспользованная запись T за 8 оказалась устаревшей.',[],result);
+ }
+ return frames;
+}
+let frames=[],pos=0,mode='bfs';
+function draw(f){
+ const svg=$('map'),W=svg.getBoundingClientRect().width||400,H=Math.min(368,Math.max(300,W*.65)),X=W/2,Y=H/2,r=mode==='mst'?21:26;
+ svg.setAttribute('height',H);
+ const P={S:[32,Y],A:[X,36],B:[X,H-36],T:[W-32,Y]},es=modes[mode][2],loop='AB' in es,undirected=['mst','tree'].includes(mode);
+ let markup='<defs>'+['edge','teal','hot'].map(k=>'<marker id="'+k+'" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path fill="var(--'+k+')" d="M0 0 L10 5 L0 10Z"/></marker>').join('')+'</defs>';
+ svg.setAttribute('aria-label',(undirected?'Дороги. ':'Направленные рейсы. ')+Object.entries(es).map(([e,v])=>e.split('').join(undirected?' и ':' в ')+' за '+fmt(v)).join('. '));
+ let edges='',labels='';
+ for(const [e,v] of Object.entries(es)){
+  const [a,b]=e,[x,y]=P[a],[xx,yy]=P[b],dx=xx-x,dy=yy-y,L=Math.hypot(dx,dy),off=r+3;
+  const isLoop=loop&&x===xx,qx=X+(e==='AB'?-1:1)*Math.min(96,W*.27),qy=Y;
+  const active=f.active.includes(e),kept=f.kept.includes(e),color=active?'hot':kept?'teal':'edge';
+  const vx=isLoop?qx-x:dx,vy=isLoop?qy-y:dy,n=Math.hypot(vx,vy);
+  const x1=x+off*vx/n,y1=y+off*vy/n,x2=xx+(isLoop?1:-1)*off*vx/n,y2=yy-off*vy/n;
+  let lx=isLoop?(x1+qx)/2:(x+xx)/2,ly=(y+yy)/2;
+  if(e==='ST'){lx=X;ly=Y-19;}
+  if(isLoop&&mode==='side')ly=Y+23;
+  const d='M'+x1+' '+y1+(isLoop?' Q'+qx+' '+qy+' ':' L')+x2+' '+y2;
+  edges+='<path d="'+d+'" stroke="var(--'+color+')" stroke-width="'+(active?4:kept?3:2)+'" fill="none" '+(!active&&kept?'stroke-dasharray="7 4" ':'')+(undirected?'':'marker-end="url(#'+color+')"')+'/>';
+  labels+='<rect x="'+(lx-15)+'" y="'+(ly-12)+'" width="30" height="24" rx="8" fill="var(--'+(active?'glow':kept?'tint':'bg')+')" stroke="var(--'+color+')"/><text class="weight" x="'+lx+'" y="'+ly+'">'+fmt(v)+'</text>';
+ }
+ markup+=edges+labels;
+ for(const v of vertices){
+  const [x,y]=P[v],price=mode!=='mst',touch=f.active.some(e=>e.includes(v));
+  markup+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="var(--'+(touch?'glow':'bg')+')" stroke="var(--'+(touch?'hot':'ink')+')" stroke-width="'+(touch?3:1.6)+'"/><text x="'+x+'" y="'+(y-(price?8:0))+'">'+v+'</text>';
+  if(price)markup+='<text x="'+x+'" y="'+(y+10)+'" class="price">'+fmt(f.d[v])+'</text>';
+ }
+ svg.innerHTML=markup;
+}
+function render(){
+ const f=frames[pos],end=pos===frames.length-1;
+ $('seek').value=pos;$('prev').disabled=!pos;$('next').textContent=end?'Сначала ↺':'Дальше →';
+ $('title').textContent=f.title;$('desc').textContent=f.desc;$('step').textContent='Шаг '+(pos+1)+' из '+frames.length;
+ $('seek').setAttribute('aria-valuetext',$('step').textContent);
+ let h='<div class="label">'+f.label+'</div>';
+ if(f.matrix){
+  h+='<table aria-label="Цены между всеми станциями"><thead><tr><th>из / в</th>'+order.map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>';
+  f.matrix.forEach((row,i)=>{h+='<tr><th>'+order[i]+'</th>'+row.map((v,j)=>'<td class="'+(f.changed.includes(i*4+j)?'changed':'')+'">'+fmt(v)+'</td>').join('')+'</tr>';});h+='</tbody></table>';
+ }else{
+  h+='<p>'+f.value+'</p>';
+  if(mode!=='mst'){
+   const tr=(head,data,cell)=>'<tr><th>'+head+'</th>'+vertices.map(v=>'<'+cell+'>'+data(v)+'</'+cell+'>').join('')+'</tr>';
+   h+='<table aria-label="Оценки от старта">'+tr('Станция',v=>v,'th')+tr('Цена',v=>fmt(f.d[v]),'td')+(f.ways?tr('Путей',v=>f.ways[v],'td'):'')+'</table>';
+  }
+ }
+ $('state').innerHTML=h;draw(f);
+}
+function choose(){
+ mode=$('mode').value;frames=framesFor(mode);pos=0;$('seek').max=frames.length-1;
+ $('prompt').textContent=modes[mode][1];$('reason').textContent=modes[mode][3];$('proof').open=false;
+ $('kind').textContent=mode==='mst'||mode==='tree'?'Двусторонние дороги':'Направленные рейсы';
+ $('mark').textContent=mode==='mst'||mode==='tree'?'Рёбра дерева':mode==='bfs'?'Кратчайшие пути':'Маршрут';
+ render();
+}
+for(const [key,[name]] of Object.entries(modes))$('mode').add(new Option(name,key));
+$('mode').addEventListener('change',choose);
+$('seek').addEventListener('input',e=>{pos=+e.target.value;render();});
+$('next').onclick=()=>{pos=(pos+1)%frames.length;render();};
+$('prev').onclick=()=>{if(pos>0){pos--;render();}};
+document.addEventListener('keydown',e=>{
+ if(e.target.matches('input,select')||e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.key==='ArrowRight'&&pos<frames.length-1){pos++;render();}
+ if(e.key==='ArrowLeft'&&pos>0){pos--;render();}
+});
+choose();
+new ResizeObserver(()=>draw(frames[pos])).observe($('map'));
+</script>
+</body>
+</html>
